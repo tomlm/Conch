@@ -65,7 +65,7 @@
     (..\..\..\Avalonia.Terminal), switched the same way with UseLocalTerminal.
   -->
   <ItemGroup Condition="'$(UseLocalTerminal)' != 'true'">
-    <PackageReference Include="Iciclecreek.Avalonia.Terminal" Version="4.2.0" />
+    <PackageReference Include="Iciclecreek.Avalonia.Terminal" Version="4.2.1" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalTerminal)' == 'true'">

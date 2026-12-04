@@ -267,10 +267,6 @@ namespace Conch.Controls
                 _terminalControl.CellPixelSize = new PixelSize(console.CellPixelWidth, console.CellPixelHeight);
             }
 
-            // Block elements and box-drawing lines as text: drawn as shapes in fractions of a cell, a
-            // thin line fills a whole cell here and becomes a solid block.
-            _terminalControl.DrawBlockGlyphs = false;
-
             // Subscribe to TerminalView attached events bubbling from the inner TerminalView.
             _terminalControl.ProcessExited += OnTerminalControlProcessExited;
             TerminalView.AddTitleChangedHandler(_terminalControl, OnTerminalTitleChanged);
