@@ -1,8 +1,9 @@
 [![Build and Test](https://github.com/tomlm/Conch/actions/workflows/BuildAndRunTests.yml/badge.svg)](https://github.com/tomlm/Conch/actions/workflows/BuildAndRunTests.yml)[![NuGet](https://img.shields.io/nuget/v/Conch.svg)](https://www.nuget.org/packages/Conch)
 
-<img src="https://raw.githubusercontent.com/tomlm/Conch/refs/heads/main/icon.png" alt="Logo" width="64">
 
-# Conch
+<img width="1092" height="1092" alt="image" src="https://github.com/user-attachments/assets/bb1d8e5c-a1e1-480f-8029-55ba8d7c099d" />
+
+# Conch <img src="https://raw.githubusercontent.com/tomlm/Conch/refs/heads/main/icon.png" alt="Logo" width="64">
 
 A TUI application shell: a windowing environment for terminal apps.
 
