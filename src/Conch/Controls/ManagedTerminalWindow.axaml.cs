@@ -258,7 +258,6 @@ namespace Conch.Controls
                 StartingDirectory = this.StartingDirectory,
             };
 
-#if TERMINAL_CELL_PIXEL_SIZE
             // The size the terminal tells its app a cell is, which is the size Sixel and Kitty pictures
             // are drawn at. Measured, it is 1x1: under Consolonia a layout unit is a whole cell. The real
             // answer is the outer terminal's, which Consolonia asked for at startup.
@@ -271,7 +270,6 @@ namespace Conch.Controls
             // Block elements and box-drawing lines as text: drawn as shapes in fractions of a cell, a
             // thin line fills a whole cell here and becomes a solid block.
             _terminalControl.DrawBlockGlyphs = false;
-#endif
 
             // Subscribe to TerminalView attached events bubbling from the inner TerminalView.
             _terminalControl.ProcessExited += OnTerminalControlProcessExited;

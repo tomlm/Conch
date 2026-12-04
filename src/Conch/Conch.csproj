@@ -49,9 +49,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(UseLocalConsolonia)' != 'true'">
-    <PackageReference Include="Consolonia" Version="12.1.4.18" />
-    <PackageReference Include="Consolonia.Imaging" Version="12.1.4.18" />
-    <PackageReference Include="Consolonia.ManagedWindows" Version="12.1.4.18" />
+    <PackageReference Include="Consolonia" Version="12.1.4.21" />
+    <PackageReference Include="Consolonia.Imaging" Version="12.1.4.21" />
+    <PackageReference Include="Consolonia.ManagedWindows" Version="12.1.4.21" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalConsolonia)' == 'true'">
@@ -62,24 +62,15 @@
 
   <!--
     Iciclecreek.Avalonia.Terminal from NuGet, or from a checkout beside this repo
-    (..\..\..\Avalonia.Terminal), switched the same way with UseLocalTerminal. The local build also
-    defines TERMINAL_CELL_PIXEL_SIZE, for TerminalControl.CellPixelSize, which no release has yet.
+    (..\..\..\Avalonia.Terminal), switched the same way with UseLocalTerminal.
   -->
   <ItemGroup Condition="'$(UseLocalTerminal)' != 'true'">
-    <PackageReference Include="Iciclecreek.Avalonia.Terminal" Version="4.0.4" />
+    <PackageReference Include="Iciclecreek.Avalonia.Terminal" Version="4.2.0" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalTerminal)' == 'true'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\Avalonia.Terminal\src\Iciclecreek.Avalonia.TerminalWindow\Iciclecreek.Avalonia.Terminal.csproj" />
   </ItemGroup>
-
-  <!-- A target, not a PropertyGroup: Conch.csproj.user is imported after this file's properties are
-       evaluated, so a property condition here would never see UseLocalTerminal set there. -->
-  <Target Name="DefineLocalTerminalConstant" BeforeTargets="CoreCompile" Condition="'$(UseLocalTerminal)' == 'true'">
-    <PropertyGroup>
-      <DefineConstants>$(DefineConstants);TERMINAL_CELL_PIXEL_SIZE</DefineConstants>
-    </PropertyGroup>
-  </Target>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
