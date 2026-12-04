@@ -276,7 +276,16 @@ namespace Conch.ViewModel
 
             try
             {
-                SetScreenshot(_decodeScreenshot(bytes));
+                // Decoded on the thread pool: a full-size PNG or GIF takes long enough that doing
+                // it here froze the list while the selection moved.
+                var image = await Task.Run(() => _decodeScreenshot(bytes)).ConfigureAwait(true);
+                if (load.IsCancellationRequested)
+                {
+                    (image as IDisposable)?.Dispose();
+                    return;
+                }
+
+                SetScreenshot(image);
                 ScreenshotStatus = string.Empty;
             }
             catch (Exception ex)
