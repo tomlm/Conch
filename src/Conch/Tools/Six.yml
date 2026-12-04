@@ -2,7 +2,7 @@ id: six
 name: Six
 version: 1.0.0
 author: Tom Laird-McConnell
-description: Image viewer that draws with Kitty graphics or Sixel and browses a folder of images
+description: Image viewer that draws with Kitty graphics or Sixel and browses a folder of images, and shows ANSI art
 license: MIT
 platforms:
   default:
@@ -20,6 +20,7 @@ keywords:
   - kitty graphics
   - slideshow
   - photos
+  - ansi art
 
 roles:
   - image-viewer
@@ -37,3 +38,4 @@ opens:
   - .ico
   - .tif
   - .tiff
+  - .ans
