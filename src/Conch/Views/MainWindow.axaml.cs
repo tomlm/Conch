@@ -248,11 +248,14 @@ namespace Conch.Views
         /// the catalog adds or replaces, and when someone presses RECHECK in Software.
         /// </summary>
         /// <remarks>
-        /// A pass is ~270 probes -- on Windows a wsl.exe each for the Linux ones -- and what is
+        /// A pass is ~270 apps -- on Windows one wsl.exe looks for all the Linux ones -- and what is
         /// installed only changes when something installs it. Software updates the list itself
         /// when it installs or removes an app, so the only change a pass can find is an install
         /// done outside Conch, which RECHECK is for. Detection keeps what it already knows while
         /// it probes, so nothing empties and refills.
+        ///
+        /// The apps behind roles and file types go first, on their own: Preferences, the role
+        /// indicators and opening a file wait on those, and should not wait on the whole catalog.
         /// </remarks>
         private async void DetectAppsAtStartup()
         {
@@ -265,7 +268,11 @@ namespace Conch.Views
                 }
             };
 
-            await ToolDetector.RefreshAsync(App.Tools.Where(t => t.IsAvailableHere));
+            var available = App.Tools.Where(t => t.IsAvailableHere).ToList();
+            var serving = available.Where(ServesRoleOrFileType).ToList();
+            await ToolDetector.RefreshAsync(serving);
+            AppsDetected();
+            await ToolDetector.RefreshAsync(available.Except(serving));
             AppsDetected();
 
             // The catalog refreshed itself at startup; after that, hourly. An unchanged catalog
@@ -662,12 +669,12 @@ namespace Conch.Views
 
         private void OnShowAbout(object? sender, RoutedEventArgs e) => ShowPreferences(SettingsDialog.AboutTab);
 
-        private async void ShowPreferences(string? tab = null)
+        private void ShowPreferences(string? tab = null)
         {
             // Preferences shows each role's apps as installed or not, and picks its default from
-            // the installed ones, so they have to have been looked for first.
-            await DetectRoleCandidatesAsync();
-            new SettingsDialog(App, Roles, tab).Show(Windows);
+            // the installed ones. It opens at once and fills those in when the search is done,
+            // rather than leaving the click unanswered until then.
+            new SettingsDialog(App, Roles, tab, DetectRoleCandidatesAsync()).Show(Windows);
         }
 
         private void OnShowNetwork(object? sender, RoutedEventArgs e)
@@ -706,12 +713,15 @@ namespace Conch.Views
             var pending = App.Tools
                 .Where(t => !t.IsDetected && t.IsAvailableHere
                     && (role == null
-                        ? t.Roles.Count > 0 || t.Opens.Count > 0
+                        ? ServesRoleOrFileType(t)
                         : t.Roles.Contains(role, StringComparer.OrdinalIgnoreCase)))
                 .ToList();
 
             return pending.Count == 0 ? Task.CompletedTask : ToolDetector.RefreshAsync(pending);
         }
+
+        /// <summary>An app Preferences lists: one that can fill a role or open a file type.</summary>
+        private static bool ServesRoleOrFileType(ToolViewModel tool) => tool.Roles.Count > 0 || tool.Opens.Count > 0;
 
         /// <summary>
         /// Hands a file to whatever serves the text-editor role.

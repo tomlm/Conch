@@ -37,32 +37,16 @@ namespace Conch.ViewModel
         ];
 
         private readonly AppViewModel _app;
+        private readonly RoleRegistry _roles;
         private bool _loading;
 
         public SettingsViewModel(AppViewModel app, RoleRegistry roles)
         {
             _app = app;
-
-            Roles = new ObservableCollection<RoleSettingViewModel>(
-                ShellRoles.All.Select(role => new RoleSettingViewModel(
-                    role,
-                    roles.CandidatesFor(role),
-                    app.Settings.GetRoleChoice(role),
-                    (r, id) => app.Settings.SetRoleChoice(r, id))));
+            _roles = roles;
 
             Themes = new ObservableCollection<string>(ThemeNames);
-
-            // Only where there is a choice to make: a type one app opens has nothing to pick.
-            var openers = new FileOpeners(() => app.Tools, app.Settings.GetFileTypeChoice);
-            FileTypes = new ObservableCollection<RoleSettingViewModel>(
-                openers.KnownExtensions()
-                    .Where(k => k.Candidates.Count > 1)
-                    .Select(k => new RoleSettingViewModel(
-                        k.Extension,
-                        k.Candidates.Select(t => new ToolRoleProvider(t, (_, _) => { })),
-                        app.Settings.GetFileTypeChoice(k.Extension),
-                        (extension, id) => app.Settings.SetFileTypeChoice(extension, id),
-                        displayName: k.Extension)));
+            RefreshApps();
 
             Hotkeys = new ObservableCollection<HotkeyBindingViewModel>(
                 Services.Hotkeys.Actions.Select(a => new HotkeyBindingViewModel(a, StartRecording, ClearBinding, ResetBinding)));
@@ -227,12 +211,54 @@ namespace Conch.ViewModel
             }
         }
 
-        public ObservableCollection<RoleSettingViewModel> Roles { get; }
+        public ObservableCollection<RoleSettingViewModel> Roles { get; } = [];
+
+        /// <summary>
+        /// True while the apps behind the roles and file types are still being looked for, so
+        /// the lists may yet change.
+        /// </summary>
+        [ObservableProperty]
+        private bool _isDetectingApps;
+
+        /// <summary>
+        /// Rebuilds the role and file type lists from what is known to be installed now.
+        /// </summary>
+        /// <remarks>
+        /// Preferences opens before detection is done and calls this again when it is. A choice
+        /// made in between was saved as it was made, and is read back here.
+        /// </remarks>
+        public void RefreshApps()
+        {
+            Roles.Clear();
+            foreach (var role in ShellRoles.All)
+            {
+                Roles.Add(new RoleSettingViewModel(
+                    role,
+                    _roles.CandidatesFor(role),
+                    _app.Settings.GetRoleChoice(role),
+                    (r, id) => _app.Settings.SetRoleChoice(r, id)));
+            }
+
+            // Only where there is a choice to make: a type one app opens has nothing to pick.
+            var openers = new FileOpeners(() => _app.Tools, _app.Settings.GetFileTypeChoice);
+            FileTypes.Clear();
+            foreach (var (extension, candidates) in openers.KnownExtensions().Where(k => k.Candidates.Count > 1))
+            {
+                FileTypes.Add(new RoleSettingViewModel(
+                    extension,
+                    candidates.Select(t => new ToolRoleProvider(t, (_, _) => { })),
+                    _app.Settings.GetFileTypeChoice(extension),
+                    (e, id) => _app.Settings.SetFileTypeChoice(e, id),
+                    displayName: extension));
+            }
+
+            OnPropertyChanged(nameof(HasFileTypes));
+        }
 
         public ObservableCollection<string> Themes { get; }
 
         /// <summary>File types more than one installed app opens, and which of them does.</summary>
-        public ObservableCollection<RoleSettingViewModel> FileTypes { get; }
+        public ObservableCollection<RoleSettingViewModel> FileTypes { get; } = [];
 
         public bool HasFileTypes => FileTypes.Count > 0;
 

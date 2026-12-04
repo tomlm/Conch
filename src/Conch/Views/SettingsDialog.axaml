@@ -22,6 +22,10 @@
 			<TabItem Header="Default Apps">
 				<ScrollViewer>
 					<StackPanel>
+					<!-- Preferences opens before every app has been looked for; the lists fill in after. -->
+					<TextBlock Text="Looking for installed apps..."
+							   IsVisible="{Binding IsDetectingApps}"
+							   Margin="0 0 0 1"/>
 					<ItemsControl ItemsSource="{Binding Roles}">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate x:DataType="vm:RoleSettingViewModel">
