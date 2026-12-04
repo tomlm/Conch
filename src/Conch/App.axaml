@@ -3,10 +3,16 @@
              xmlns:console="https://github.com/jinek/consolonia"
              xmlns:managedWindows="clr-namespace:Consolonia.ManagedWindows;assembly=Consolonia.ManagedWindows"
              xmlns:viewModel="clr-namespace:Conch.ViewModel"
+             xmlns:term="using:Iciclecreek.Terminal"
              x:Class="Conch.App"
              RequestedThemeVariant="Default">
     <Application.Styles>
         <console:ModernTheme />
         <managedWindows:AutoManagedWindowStyles />
+        <!-- Block elements and box-drawing lines as text: drawn as shapes in fractions of a cell, a
+             thin line fills a whole cell here and becomes a solid block. -->
+        <Style Selector="term|TerminalControl">
+            <Setter Property="DrawBlockGlyphs" Value="False"/>
+        </Style>
     </Application.Styles>
 </Application>
