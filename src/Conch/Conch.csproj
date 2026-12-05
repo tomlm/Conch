@@ -34,6 +34,23 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
 
+  <!-- One package per platform, precompiled ReadyToRun so `conch`, and every `conch run`
+       a script makes, starts without waiting on the JIT. `dotnet pack` writes a Conch
+       package that points at Conch.<rid>, and `dotnet tool install` picks the one for the
+       machine. `any` is the portable fallback: plain IL, for a platform not listed here.
+       They stay framework-dependent: a global tool already has the .NET runtime. -->
+  <PropertyGroup>
+    <ToolPackageRuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64;any</ToolPackageRuntimeIdentifiers>
+    <!-- Restore needs every one of them, `any` included, or pack has no assets to build with. -->
+    <RuntimeIdentifiers>$(ToolPackageRuntimeIdentifiers)</RuntimeIdentifiers>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != '' AND '$(RuntimeIdentifier)' != 'any'">true</PublishReadyToRun>
+    <!-- Symbols for the packages with code in them. The pointer package (no RuntimeIdentifier)
+         has none, and asking for its .snupkg fails the pack with NU5017, so this is set here
+         per package rather than on the pack command line. -->
+    <IncludeSymbols Condition="'$(RuntimeIdentifier)' != ''">true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
     <None Include="..\..\icon.png" Pack="true" PackagePath="\" Visible="false" />
@@ -104,7 +121,11 @@
          - HarfBuzz: text shaping, which Consolonia replaces with its own TextShaper.
          - Skia for every other RID (android, ios, wasm, musl, x86, ...).
          - Native debug symbols.
-       NativeAssetTrimTests guards both halves. -->
+       NativeAssetTrimTests guards both halves.
+
+       The portable (`any`) package carries natives under runtimes/<rid>/native/. A
+       platform package has only its own, published flat beside Conch.dll, so there
+       they are matched by file name: libHarfBuzzSharp.*, and libSkiaSharp's .pdb. -->
   <PropertyGroup>
     <KeptSkiaRuntimes>;linux-x64;linux-arm64;win-x64;win-arm64;osx;</KeptSkiaRuntimes>
   </PropertyGroup>
@@ -118,6 +139,9 @@
                            Condition="$([System.String]::Copy('%(Filename)').Contains('HarfBuzz')) OR
                                       ( $([System.String]::Copy('%(Filename)').Contains('SkiaSharp')) AND
                                         ( '%(Extension)' == '.pdb' OR !$(KeptSkiaRuntimes.Contains(';%(Rid);')) ) )" />
+      <_TrimmedNativeAsset Include="@(ResolvedFileToPublish)"
+                           Condition="'%(Filename)' == 'libHarfBuzzSharp' OR
+                                      ( '%(Filename)' == 'libSkiaSharp' AND '%(Extension)' == '.pdb' )" />
       <ResolvedFileToPublish Remove="@(_TrimmedNativeAsset)" />
     </ItemGroup>
   </Target>
