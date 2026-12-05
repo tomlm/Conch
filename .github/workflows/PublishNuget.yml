@@ -72,13 +72,17 @@ jobs:
           echo "version=$PRERELEASE_VERSION" >> $GITHUB_OUTPUT
           echo "Prerelease version: $PRERELEASE_VERSION"
 
+      # Conch packs as a pointer package (Conch) plus one ReadyToRun package per platform
+      # (Conch.win-x64, Conch.linux-arm64, ...) and a portable Conch.any. The csproj turns
+      # on .snupkg symbols for the platform packages only; asking for them here would also
+      # ask for the pointer's, which has no code and fails the pack.
       - name: dotnet pack
         if: ${{ !inputs.prerelease }}
-        run: dotnet pack --no-build src/Conch.slnx -c Release -o packages --include-symbols -p:SymbolPackageFormat=snupkg --property WarningLevel=0
+        run: dotnet pack --no-build src/Conch.slnx -c Release -o packages --property WarningLevel=0
 
       - name: dotnet pack (prerelease)
         if: ${{ inputs.prerelease }}
-        run: dotnet pack src/Conch.slnx -c Release -o packages --include-symbols -p:SymbolPackageFormat=snupkg --property WarningLevel=0 /p:Version=${{ steps.versioning.outputs.version }}
+        run: dotnet pack src/Conch.slnx -c Release -o packages --property WarningLevel=0 /p:Version=${{ steps.versioning.outputs.version }}
 
       - name: NuGet login (trusted publishing)
         id: nuget-login
@@ -90,9 +94,21 @@ jobs:
         # Called directly rather than through a push action: the package carries
         # SkiaSharp natives for five platforms (~34 MB) and the default 300s
         # push timeout is not enough. The matching .snupkg is pushed alongside.
-        run: >
-          dotnet nuget push "packages/*.nupkg"
-          --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
-          --source https://api.nuget.org/v3/index.json
-          --skip-duplicate
-          --timeout 1800
+        #
+        # Platform packages first, the Conch pointer package last: once the pointer is
+        # listed, `dotnet tool install Conch` goes looking for Conch.<rid>, which has to
+        # be there already.
+        run: |
+          set -euo pipefail
+          push() {
+            dotnet nuget push "$1" \
+              --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate \
+              --timeout 1800
+          }
+          POINTER=$(find packages -maxdepth 1 -name 'Conch.[0-9]*.nupkg')
+          for NUPKG in packages/*.nupkg; do
+            [ "$NUPKG" = "$POINTER" ] || push "$NUPKG"
+          done
+          push "$POINTER"
