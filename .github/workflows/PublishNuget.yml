@@ -37,7 +37,7 @@ jobs:
           # Pack once into a throwaway folder so the packages themselves tell us
           # which ids and versions ship -- guessing from a .csproj picks up
           # demo and test projects that never pack.
-          dotnet pack src/Conch.slnx -c Release --no-build -o probe-packages --property WarningLevel=0
+          dotnet pack src/Conch.slnx -c Release -o probe-packages --property WarningLevel=0
           mapfile -t NUPKGS < <(find probe-packages -maxdepth 1 -name '*.nupkg' ! -name '*.symbols.nupkg' | sort)
           if [ ${#NUPKGS[@]} -eq 0 ]; then
             echo "::error::dotnet pack produced no packages; nothing to publish."
@@ -76,9 +76,12 @@ jobs:
       # (Conch.win-x64, Conch.linux-arm64, ...) and a portable Conch.any. The csproj turns
       # on .snupkg symbols for the platform packages only; asking for them here would also
       # ask for the pointer's, which has no code and fails the pack.
+      #
+      # Not --no-build: each platform package is its own build, for its RID, which the
+      # Build step above (no RID) never made.
       - name: dotnet pack
         if: ${{ !inputs.prerelease }}
-        run: dotnet pack --no-build src/Conch.slnx -c Release -o packages --property WarningLevel=0
+        run: dotnet pack src/Conch.slnx -c Release -o packages --property WarningLevel=0
 
       - name: dotnet pack (prerelease)
         if: ${{ inputs.prerelease }}
